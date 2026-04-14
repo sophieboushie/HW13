@@ -1,0 +1,5 @@
+[
+  { "x": 100, "y": 50, "size": 15, "color": "gold" },
+  { "x": 300, "y": 300, "size": 15, "color": "gold" },
+  { "x": 600, "y": 500, "size": 15, "color": "gold" }
+]

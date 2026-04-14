@@ -1,0 +1,140 @@
+<html>
+<head>
+  <title>Maze Escape</title>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="800" height="600" style="border:1px solid black;"></canvas>
+<p>Score: <span id="score">0</span></p>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let obstacles = [];
+let collectibles = [];
+let score = 0;
+
+// PLAYER
+class Player {
+  constructor() {
+    this.x = 50;
+    this.y = 50;
+    this.size = 20;
+    this.speed = 3;
+  }
+
+  move(dx, dy) {
+    let newX = this.x + dx;
+    let newY = this.y + dy;
+
+    for (let o of obstacles) {
+      if (
+        newX < o.x + o.width &&
+        newX + this.size > o.x &&
+        newY < o.y + o.height &&
+        newY + this.size > o.y
+      ) {
+        return;
+      }
+    }
+
+    if (newX >= 0 && newX + this.size <= canvas.width) this.x = newX;
+    if (newY >= 0 && newY + this.size <= canvas.height) this.y = newY;
+  }
+
+  draw() {
+    ctx.fillStyle = "blue";
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+  }
+}
+
+// OBSTACLES
+class Obstacle {
+  constructor(x, y, width, height, color) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.color = color;
+  }
+
+  draw() {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+  }
+}
+
+// COLLECTIBLES
+class Collectible {
+  constructor(x, y, size, color) {
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.color = color;
+    this.active = true;
+  }
+
+  draw() {
+    if (!this.active) return;
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+  }
+}
+
+let player = new Player();
+
+// LOAD JSON
+fetch("obstacles.json")
+  .then(res => res.json())
+  .then(data => {
+    console.log("OBSTACLES:", data);
+    obstacles = data.map(o => new Obstacle(o.x, o.y, o.width, o.height, o.color));
+  });
+
+fetch("collectibles.json")
+  .then(res => res.json())
+  .then(data => {
+    console.log("COLLECTIBLES:", data);
+    collectibles = data.map(c => new Collectible(c.x, c.y, c.size, c.color));
+  });
+
+// CONTROLS
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp") player.move(0, -player.speed);
+  if (e.key === "ArrowDown") player.move(0, player.speed);
+  if (e.key === "ArrowLeft") player.move(-player.speed, 0);
+  if (e.key === "ArrowRight") player.move(player.speed, 0);
+});
+
+// GAME LOOP
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let o of obstacles) o.draw();
+
+  for (let c of collectibles) {
+    if (
+      c.active &&
+      player.x < c.x + c.size &&
+      player.x + player.size > c.x &&
+      player.y < c.y + c.size &&
+      player.y + player.size > c.y
+    ) {
+      c.active = false;
+      score++;
+      document.getElementById("score").textContent = score;
+    }
+    c.draw();
+  }
+
+  player.draw();
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
